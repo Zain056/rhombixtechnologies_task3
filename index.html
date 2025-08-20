@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>NeoLibrary — Personal Book Library</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --panel:#0f1730cc;           /* glass */
+    --card:#111a35cc;
+    --text:#e8ecf7;
+    --muted:#9fb2cf;
+    --accent:#00e0a8;
+    --accent-2:#46a7ff;
+    --warn:#ffbd2f;
+    --danger:#ff4d67;
+    --ok:#4cd964;
+    --ring:0 0 0 2px color-mix(in srgb,var(--accent), transparent 65%);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial;
+    color:var(--text);
+    background:
+      radial-gradient(1200px 800px at 100% -20%, #10224d 0%, transparent 55%),
+      radial-gradient(1000px 700px at -10% 110%, #062036 0%, transparent 60%),
+      linear-gradient(180deg, #070b14, #0b1220);
+    overflow:hidden;
+  }
+
+  /* Layout */
+  .app{display:grid; grid-template-columns: 280px 1fr; grid-template-rows: 64px 1fr; height:100%}
+  header{
+    grid-column:1/3; grid-row:1;
+    display:flex; align-items:center; gap:14px; padding:10px 16px;
+    backdrop-filter:saturate(130%) blur(10px);
+    background:linear-gradient(180deg, #0c1326dd, #0c1326aa);
+    border-bottom:1px solid #1e2a4a;
+  }
+  header .brand{
+    display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.3px
+  }
+  .logo{width:30px; height:30px; border-radius:50%;
+    background: conic-gradient(from 210deg,var(--accent),var(--accent-2));
+    position:relative; box-shadow:0 0 22px -6px var(--accent);
+  }
+  .brand small{display:block; color:var(--muted); font-weight:600}
+  .grow{flex:1}
+  .btn, button, input, select, textarea{
+    font:inherit; color:inherit;
+  }
+  .btn{
+    background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 60%, #0a0f1c), #0a1d24);
+    border:1px solid color-mix(in srgb, var(--accent) 55%, #0a0f1c);
+    color:#03231c; font-weight:800; letter-spacing:.2px;
+    padding:10px 14px; border-radius:12px; cursor:pointer;
+    box-shadow:0 10px 24px -12px var(--accent);
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.secondary{
+    background:transparent;
+    border:1px dashed #2a3d62; color:var(--muted)
+  }
+
+  /* Sidebar */
+  aside{
+    grid-column:1; grid-row:2; overflow:auto; padding:14px; gap:14px;
+    display:flex; flex-direction:column;
+    border-right:1px solid #1e2a4a; background: #0d162eaa; backdrop-filter: blur(10px);
+  }
+  .panel{background:var(--panel); border:1px solid #1c2a4b; border-radius:var(--radius); padding:12px}
+  .panel h3{margin:.1rem 0 .6rem; font-size:13px; color:var(--muted); letter-spacing:.5px}
+  .search{
+    display:flex; gap:8px; align-items:center; background:var(--card); border:1px solid #1c2a4b; border-radius:12px; padding:8px 10px
+  }
+  .search input{flex:1; background:transparent; border:0; outline:none; color:var(--text)}
+  .chips{display:flex; gap:6px; flex-wrap:wrap}
+  .chip{
+    background:#111b36; border:1px solid #243457; padding:6px 10px; border-radius:999px; cursor:pointer; color:var(--muted)
+  }
+  .chip.active{border-color:var(--accent); color:var(--accent)}
+
+  /* Main */
+  main{grid-column:2; grid-row:2; display:flex; flex-direction:column; overflow:hidden}
+  .toolbar{
+    display:flex; gap:10px; align-items:center; padding:12px 16px; border-bottom:1px solid #1e2a4a; background:#0b142d80; backdrop-filter: blur(10px);
+  }
+  .toolbar .stats{display:flex; gap:8px; flex-wrap:wrap}
+  .stat{
+    background:var(--card); border:1px solid #1c2a4b; border-radius:12px; padding:8px 12px; color:var(--muted)
+  }
+  .grid{
+    padding:16px; overflow:auto;
+    display:grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap:14px;
+  }
+  .card{
+    background:var(--card); border:1px solid #1c2a4b; border-radius:18px; overflow:hidden;
+    display:flex; flex-direction:column; min-height:320px; position:relative;
+    transition:transform .14s ease, box-shadow .14s ease;
+  }
+  .card:hover{transform:translateY(-2px); box-shadow:0 12px 30px -18px #000}
+  .cover{height:150px; background:#0d1b39 center/cover no-repeat}
+  .content{padding:12px; display:flex; flex-direction:column; gap:6px}
+  .title{font-weight:800; line-height:1.2}
+  .meta{color:var(--muted); font-size:12px}
+  .badge{
+    position:absolute; top:10px; right:10px; padding:4px 8px; font-size:11px; border-radius:999px;
+    border:1px solid #223767; background:#0b193d80; color:var(--muted)
+  }
+  .badge.ok{border-color:color-mix(in srgb, var(--ok) 70%, #0b0f1f); color:var(--ok)}
+  .badge.warn{border-color:color-mix(in srgb, var(--warn) 70%, #0b0f1f); color:var(--warn)}
+  .tags{display:flex; gap:6px; flex-wrap:wrap}
+  .tag{font-size:11px; color:#87b9ff; background:#0c1b3c; border:1px solid #1b2f59; padding:2px 6px; border-radius:999px}
+  .actions{display:flex; gap:8px; margin-top:auto}
+  .actions .mini{flex:1; padding:8px 10px; border-radius:10px; background:#0d1a37; border:1px solid #21315a; color:#cfe2ff; cursor:pointer}
+  .actions .mini:hover{border-color:var(--accent); color:var(--accent)}
+  .danger{color:var(--danger)}
+
+  /* Forms / modal */
+  dialog{
+    border:1px solid #22386c; border-radius:18px; padding:0; background:#0f1a34cc; color:var(--text);
+    backdrop-filter: blur(4px); width:min(720px, 92vw)
+  }
+  dialog::backdrop{background:#0008}
+  form{display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:16px}
+  form .full{grid-column:1/-1}
+  label{font-size:12px; color:var(--muted); display:block; margin-bottom:6px}
+  input[type="text"], input[type="url"], input[type="number"], textarea, select{
+    width:100%; background:#0f1a34; border:1px solid #253a6c; border-radius:12px; padding:10px 12px; outline:none;
+    box-shadow: none;
+  }
+  input:focus, textarea:focus, select:focus{border-color:var(--accent); box-shadow: var(--ring)}
+  textarea{min-height:70px; resize:vertical}
+  .modal-head{display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #22325b}
+  .modal-actions{display:flex; justify-content:flex-end; gap:10px; padding:12px 16px; border-top:1px solid #22325b}
+
+  /* File import label */
+  .file{
+    display:inline-grid; grid-auto-flow:column; align-items:center; gap:10px; cursor:pointer;
+    padding:10px 12px; border-radius:12px; border:1px dashed #2a3d62; color:var(--muted)
+  }
+
+  /* Small helpers */
+  .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:#14213a; border:1px solid #243b6d; border-radius:6px; padding:2px 6px; color:#b8c7ea; font-size:12px}
+  .hint{color:var(--muted)}
+  .hidden{display:none !important}
+
+  @media (max-width: 980px){
+    .app{grid-template-columns: 1fr; grid-template-rows: 64px auto 1fr}
+    aside{grid-column:1; grid-row:2}
+    main{grid-column:1; grid-row:3}
+    form{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        NeoLibrary
+        <small>Personal Book Library</small>
+      </div>
+    </div>
+    <div class="grow"></div>
+    <button class="btn" id="btnNew">+ New Book <span class="hint">(<span class="kbd">N</span>)</span></button>
+    <button class="btn secondary" id="btnExport">Export <span class="hint">(<span class="kbd">E</span>)</span></button>
+    <label class="file" title="Import JSON backup">
+      <input id="fileImport" type="file" accept="application/json" class="hidden">
+      <span>Import</span> <span class="hint">(<span class="kbd">I</span>)</span>
+    </label>
+    <button class="btn secondary" id="btnReset" title="Clear all data">Factory Reset</button>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="panel">
+      <h3>Search</h3>
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="#8fa7d1" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input id="q" placeholder="Search title, author, tag…  ( / )">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Filters</h3>
+      <div style="display:grid; gap:10px">
+        <div>
+          <label>Category</label>
+          <select id="filterCategory">
+            <option value="__ALL__">All Categories</option>
+          </select>
+        </div>
+        <div>
+          <label>Status</label>
+          <div class="chips" id="statusChips">
+            <div data-v="ALL" class="chip active">All</div>
+            <div data-v="AVAILABLE" class="chip">Available</div>
+            <div data-v="BORROWED" class="chip">Borrowed</div>
+          </div>
+        </div>
+        <div>
+          <label>Sort</label>
+          <select id="sortBy">
+            <option value="added-desc">Recently Added</option>
+            <option value="title-asc">Title (A→Z)</option>
+            <option value="author-asc">Author (A→Z)</option>
+            <option value="year-desc">Year (new → old)</option>
+            <option value="year-asc">Year (old → new)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Shortcuts</h3>
+      <div class="hint">
+        <div><span class="kbd">/</span> Focus search</div>
+        <div><span class="kbd">N</span> New book</div>
+        <div><span class="kbd">E</span> Export</div>
+        <div><span class="kbd">I</span> Import</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <div class="toolbar">
+      <div class="stats">
+        <div class="stat"><b id="statTotal">0</b> total</div>
+        <div class="stat"><b id="statAvail">0</b> available</div>
+        <div class="stat"><b id="statBorrowed">0</b> borrowed</div>
+      </div>
+      <div class="grow"></div>
+      <span class="hint">Tip: click a card to view details & history</span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<!-- MODALS -->
+<dialog id="dlgForm">
+  <div class="modal-head">
+    <h3 id="dlgFormTitle" style="margin:0">Add Book</h3>
+    <button class="btn secondary" onclick="closeForm()">Close</button>
+  </div>
+  <form id="bookForm">
+    <div>
+      <label>Title</label>
+      <input required name="title" id="fTitle" type="text" placeholder="The Pragmatic Programmer">
+    </div>
+    <div>
+      <label>Author</label>
+      <input required name="author" id="fAuthor" type="text" placeholder="Andrew Hunt, David Thomas">
+    </div>
+    <div>
+      <label>Year</label>
+      <input name="year" id="fYear" type="number" min="0" placeholder="1999">
+    </div>
+    <div>
+      <label>Category</label>
+      <input name="category" id="fCategory" type="text" list="catList" placeholder="Programming">
+      <datalist id="catList"></datalist>
+    </div>
+    <div class="full">
+      <label>Tags (comma separated)</label>
+      <input name="tags" id="fTags" type="text" placeholder="software, craftsmanship, classic">
+    </div>
+    <div class="full">
+      <label>Cover Image URL</label>
+      <input name="cover" id="fCover" type="url" placeholder="https://images…">
+    </div>
+    <div class="full">
+      <label>Notes</label>
+      <textarea name="notes" id="fNotes" placeholder="Why this book matters…"></textarea>
+    </div>
+  </form>
+  <div class="modal-actions">
+    <button class="btn secondary" onclick="closeForm()">Cancel</button>
+    <button class="btn" id="btnSave">Save</button>
+  </div>
+</dialog>
+
+<dialog id="dlgBorrow">
+  <div class="modal-head">
+    <h3 style="margin:0">Borrow Book</h3>
+    <button class="btn secondary" onclick="borrowDlg.close()">Close</button>
+  </div>
+  <form id="borrowForm">
+    <div class="full">
+      <label>Borrower name</label>
+      <input id="borrower" type="text" placeholder="Name" required>
+    </div>
+  </form>
+  <div class="modal-actions">
+    <button class="btn secondary" onclick="borrowDlg.close()">Cancel</button>
+    <button class="btn" id="btnBorrowConfirm">Confirm</button>
+  </div>
+</dialog>
+
+<dialog id="dlgDetails">
+  <div class="modal-head">
+    <h3 style="margin:0">Book Details</h3>
+    <button class="btn secondary" onclick="detailsDlg.close()">Close</button>
+  </div>
+  <div id="detailsBody" style="padding:16px"></div>
+  <div class="modal-actions">
+    <button class="btn secondary" onclick="detailsDlg.close()">Close</button>
+  </div>
+</dialog>
+
+<script>
+/* ===================== DATA LAYER ===================== */
+const STORE_KEY = "neolibrary.v1.books";
+
+function loadBooks(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ return JSON.parse(raw); }
+  }catch(e){}
+  // seed data
+  const seed = [
+    {title:"The Pragmatic Programmer",author:"Andrew Hunt; David Thomas",year:1999,category:"Programming",tags:["software","craftsmanship"],cover:"https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1200&auto=format&fit=crop",notes:"Classic on pragmatic thinking."},
+    {title:"Clean Code",author:"Robert C. Martin",year:2008,category:"Programming",tags:["clean code","best practices"],cover:"https://images.unsplash.com/photo-1526318472351-c75fcf070305?q=80&w=1200&auto=format&fit=crop",notes:"Timeless practices."},
+    {title:"Dune",author:"Frank Herbert",year:1965,category:"Fiction",tags:["sci-fi","classic"],cover:"https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1200&auto=format&fit=crop",notes:"Desert epic."},
+    {title:"Atomic Habits",author:"James Clear",year:2018,category:"Self-Help",tags:["habits","productivity"],cover:"https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?q=80&w=1200&auto=format&fit=crop",notes:"Tiny changes, big results."}
+  ].map((b,i)=>({
+    id: crypto.randomUUID(),
+    ...b,
+    addedAt: Date.now() - (seedRandom()*1e8),
+    updatedAt: Date.now(),
+    borrowed:false, borrowerName:null, borrowDate:null, history:[]
+  }));
+  saveBooks(seed);
+  return seed;
+}
+function saveBooks(arr){ localStorage.setItem(STORE_KEY, JSON.stringify(arr)); }
+function seedRandom(){ return Math.abs(Math.sin(Date.now())); }
+
+/* ===================== STATE ===================== */
+let books = loadBooks();
+let editId = null;      // for edit form
+let borrowId = null;    // for borrow dialog
+
+/* ===================== ELEMENTS ===================== */
+const grid = document.getElementById('grid');
+const q = document.getElementById('q');
+const filterCategory = document.getElementById('filterCategory');
+const statusChips = document.getElementById('statusChips');
+const sortBy = document.getElementById('sortBy');
+const statTotal = document.getElementById('statTotal');
+const statAvail = document.getElementById('statAvail');
+const statBorrowed = document.getElementById('statBorrowed');
+const btnNew = document.getElementById('btnNew');
+const btnExport = document.getElementById('btnExport');
+const fileImport = document.getElementById('fileImport');
+const btnReset = document.getElementById('btnReset');
+
+const formDlg = document.getElementById('dlgForm');
+const detailsDlg = document.getElementById('dlgDetails');
+const borrowDlg = document.getElementById('dlgBorrow');
+const bookForm = document.getElementById('bookForm');
+const catList = document.getElementById('catList');
+const dlgFormTitle = document.getElementById('dlgFormTitle');
+const btnSave = document.getElementById('btnSave');
+const borrowForm = document.getElementById('borrowForm');
+const detailsBody = document.getElementById('detailsBody');
+
+/* ===================== RENDER ===================== */
+function render(){
+  // update category dropdown + datalist
+  const cats = Array.from(new Set(books.map(b=>b.category).filter(Boolean))).sort((a,b)=>a.localeCompare(b));
+  filterCategory.innerHTML = '<option value="__ALL__">All Categories</option>' + cats.map(c=>`<option>${escapeHtml(c)}</option>`).join('');
+  catList.innerHTML = cats.map(c=>`<option value="${escapeHtml(c)}">`).join('');
+
+  // stats
+  statTotal.textContent = books.length;
+  const borrowed = books.filter(b=>b.borrowed).length;
+  statBorrowed.textContent = borrowed;
+  statAvail.textContent = books.length - borrowed;
+
+  // filter + search
+  const qv = q.value.trim().toLowerCase();
+  const cat = filterCategory.value || '__ALL__';
+  const status = document.querySelector('#statusChips .chip.active')?.dataset.v || 'ALL';
+
+  let list = books.filter(b=>{
+    const matchQ = !qv || (
+      (b.title||'').toLowerCase().includes(qv) ||
+      (b.author||'').toLowerCase().includes(qv) ||
+      (b.notes||'').toLowerCase().includes(qv) ||
+      (b.tags||[]).some(t=>t.toLowerCase().includes(qv))
+    );
+    const matchCat = (cat==='__ALL__') || (b.category===cat);
+    const matchStatus = (status==='ALL') || (status==='AVAILABLE' && !b.borrowed) || (status==='BORROWED' && b.borrowed);
+    return matchQ && matchCat && matchStatus;
+  });
+
+  // sort
+  const [key,dir] = sortBy.value.split('-');
+  list.sort((a,b)=>{
+    const d = (v1,v2)=> (v1>v2?1:v1<v2?-1:0);
+    switch(key){
+      case 'title': return d(a.title.toLowerCase(), b.title.toLowerCase())*(dir==='asc'?1:-1);
+      case 'author': return d(a.author.toLowerCase(), b.author.toLowerCase())*(dir==='asc'?1:-1);
+      case 'year': return d(Number(a.year||0), Number(b.year||0))*(dir==='asc'?1:-1);
+      case 'added': default: return d(a.addedAt, b.addedAt)*(dir==='asc'?1:-1);
+    }
+  });
+
+  // cards
+  grid.innerHTML = list.map(cardHtml).join('');
+}
+function cardHtml(b){
+  const tagHtml = (b.tags||[]).slice(0,4).map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join('');
+  const sBadge = b.borrowed
+    ? `<span class="badge warn">Borrowed</span>`
+    : `<span class="badge ok">Available</span>`;
+  const cover = b.cover ? `style="background-image:url('${escapeAttr(b.cover)}')"` : '';
+  return `
+  <article class="card" onclick="openDetails('${b.id}')">
+    <div class="cover" ${cover}></div>
+    ${sBadge}
+    <div class="content">
+      <div class="title">${escapeHtml(b.title||'Untitled')}</div>
+      <div class="meta">${escapeHtml(b.author||'Unknown')} &middot; ${escapeHtml(b.category||'—')} ${b.year?`&middot; ${b.year}`:''}</div>
+      <div class="tags">${tagHtml}</div>
+      <div class="actions" onclick="event.stopPropagation()">
+        ${b.borrowed
+          ? `<button class="mini" onclick="returnBook('${b.id}')">Return</button>`
+          : `<button class="mini" onclick="openBorrow('${b.id}')">Borrow</button>`}
+        <button class="mini" onclick="editBook('${b.id}')">Edit</button>
+        <button class="mini danger" onclick="deleteBook('${b.id}')">Delete</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+/* ===================== HELPERS ===================== */
+function escapeHtml(s){ return (s??'').toString().replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+function escapeAttr(s){ return (s??'').toString().replace(/"/g,'&quot;'); }
+
+/* ===================== FORM / CRUD ===================== */
+function openForm(){
+  dlgFormTitle.textContent = editId? 'Edit Book' : 'Add Book';
+  formDlg.showModal();
+}
+function closeForm(){ formDlg.close(); bookForm.reset(); editId=null; }
+
+function newBook(){
+  editId = null;
+  bookForm.reset();
+  openForm();
+}
+function editBook(id){
+  const b = books.find(x=>x.id===id); if(!b) return;
+  editId = id;
+  bookForm.title.value = b.title||'';
+  bookForm.author.value = b.author||'';
+  bookForm.year.value = b.year||'';
+  bookForm.category.value = b.category||'';
+  bookForm.tags.value = (b.tags||[]).join(', ');
+  bookForm.cover.value = b.cover||'';
+  bookForm.notes.value = b.notes||'';
+  openForm();
+}
+
+btnSave.addEventListener('click', e=>{
+  e.preventDefault();
+  const data = new FormData(bookForm);
+  const book = {
+    title: (data.get('title')||'').toString().trim(),
+    author: (data.get('author')||'').toString().trim(),
+    year: Number(data.get('year')||''),
+    category: (data.get('category')||'').toString().trim(),
+    tags: (data.get('tags')||'').toString().split(',').map(t=>t.trim()).filter(Boolean),
+    cover: (data.get('cover')||'').toString().trim(),
+    notes: (data.get('notes')||'').toString().trim(),
+  };
+  if(editId){
+    books = books.map(b=> b.id===editId ? {...b, ...book, updatedAt: Date.now()} : b);
+  }else{
+    books.unshift({ id: crypto.randomUUID(), ...book, addedAt: Date.now(), updatedAt: Date.now(), borrowed:false, borrowerName:null, borrowDate:null, history:[] });
+  }
+  saveBooks(books); render(); closeForm();
+});
+
+function deleteBook(id){
+  if(!confirm('Delete this book?')) return;
+  books = books.filter(b=>b.id!==id);
+  saveBooks(books); render();
+}
+
+/* ===================== BORROW / RETURN ===================== */
+function openBorrow(id){
+  borrowId = id;
+  borrowForm.reset();
+  borrowDlg.showModal();
+}
+document.getElementById('btnBorrowConfirm').addEventListener('click', e=>{
+  e.preventDefault();
+  const name = document.getElementById('borrower').value.trim();
+  if(!name) return;
+  const dt = new Date().toISOString();
+  books = books.map(b=> b.id===borrowId ? {
+    ...b, borrowed:true, borrowerName:name, borrowDate:dt,
+    history: [{borrower:name, dateBorrowed:dt, dateReturned:null}, ...(b.history||[])]
+  } : b);
+  saveBooks(books); render(); borrowDlg.close();
+});
+function returnBook(id){
+  const b = books.find(x=>x.id===id); if(!b || !b.borrowed) return;
+  if(!confirm(`Mark "${b.title}" as returned?`)) return;
+  const dt = new Date().toISOString();
+  const hist = (b.history||[]).map((h,i)=> i===0 && !h.dateReturned ? {...h, dateReturned:dt} : h);
+  books = books.map(x=> x.id===id ? {...x, borrowed:false, borrowerName:null, borrowDate:null, history:hist} : x);
+  saveBooks(books); render();
+}
+
+/* ===================== DETAILS ===================== */
+function openDetails(id){
+  const b = books.find(x=>x.id===id); if(!b) return;
+  const histRows = (b.history||[]).length
+    ? b.history.map(h=>`
+      <tr>
+        <td>${escapeHtml(h.borrower)}</td>
+        <td>${fmt(h.dateBorrowed)}</td>
+        <td>${h.dateReturned? fmt(h.dateReturned) : '<em>—</em>'}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="3"><em>No history yet.</em></td></tr>`;
+  const cover = b.cover? `<div style="height:160px;border-radius:12px;background:#0d1b39 url('${escapeAttr(b.cover)}') center/cover no-repeat"></div>` : '';
+  detailsBody.innerHTML = `
+    <div style="display:grid;grid-template-columns:220px 1fr;gap:16px">
+      <div>${cover}</div>
+      <div>
+        <h2 style="margin:.2rem 0">${escapeHtml(b.title)}</h2>
+        <div class="hint">${escapeHtml(b.author)} &middot; ${escapeHtml(b.category||'—')} ${b.year?`&middot; ${b.year}`:''}</div>
+        <p style="margin:.6rem 0">${escapeHtml(b.notes||'')}</p>
+        <div class="tags">${(b.tags||[]).map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join('')}</div>
+        <div style="margin-top:10px">${b.borrowed
+          ? `<span class="badge warn">Borrowed by ${escapeHtml(b.borrowerName||'')}</span>`
+          : `<span class="badge ok">Available</span>`}</div>
+      </div>
+    </div>
+    <h3 style="margin:14px 0 6px">Borrowing History</h3>
+    <div style="overflow:auto">
+      <table style="width:100%;border-collapse:collapse">
+        <thead>
+          <tr style="text-align:left;color:var(--muted)">
+            <th style="padding:6px 0;border-bottom:1px solid #22325b">Borrower</th>
+            <th style="padding:6px 0;border-bottom:1px solid #22325b">Borrowed</th>
+            <th style="padding:6px 0;border-bottom:1px solid #22325b">Returned</th>
+          </tr>
+        </thead>
+        <tbody>${histRows}</tbody>
+      </table>
+    </div>
+  `;
+  detailsDlg.showModal();
+}
+function fmt(iso){ const d = new Date(iso); return d.toLocaleString(); }
+
+/* ===================== EXPORT / IMPORT / RESET ===================== */
+btnExport.addEventListener('click', ()=>{
+  const blob = new Blob([ JSON.stringify(books, null, 2) ], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `neolibrary-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+});
+fileImport.addEventListener('change', async (ev)=>{
+  const file = ev.target.files?.[0]; if(!file) return;
+  try{
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    if(!Array.isArray(parsed)) throw new Error('Invalid file');
+    // normalize minimal
+    books = parsed.map(b=>({
+      id: b.id || crypto.randomUUID(),
+      title: b.title||'Untitled',
+      author: b.author||'',
+      year: Number(b.year||0),
+      category: b.category||'',
+      tags: Array.isArray(b.tags)? b.tags : [],
+      cover: b.cover||'',
+      notes: b.notes||'',
+      addedAt: Number(b.addedAt||Date.now()),
+      updatedAt: Number(b.updatedAt||Date.now()),
+      borrowed: !!b.borrowed,
+      borrowerName: b.borrowerName||null,
+      borrowDate: b.borrowDate||null,
+      history: Array.isArray(b.history)? b.history : []
+    }));
+    saveBooks(books); render();
+    alert('Import successful.');
+  }catch(e){ alert('Import failed. Make sure it is a valid NeoLibrary JSON.'); }
+  ev.target.value = '';
+});
+btnReset.addEventListener('click', ()=>{
+  if(!confirm('This will CLEAR all your library data. Continue?')) return;
+  localStorage.removeItem(STORE_KEY);
+  books = loadBooks(); render();
+});
+
+/* ===================== FILTER/SEARCH EVENTS ===================== */
+q.addEventListener('input', render);
+filterCategory.addEventListener('change', render);
+sortBy.addEventListener('change', render);
+statusChips.addEventListener('click', (e)=>{
+  const btn = e.target.closest('.chip'); if(!btn) return;
+  statusChips.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+});
+
+/* ===================== HEADER ACTIONS & SHORTCUTS ===================== */
+btnNew.addEventListener('click', newBook);
+document.addEventListener('keydown', (e)=>{
+  if (e.key === '/' && document.activeElement !== q){ e.preventDefault(); q.focus(); q.select();}
+  if (e.key.toLowerCase() === 'n' && !anyDialogOpen()){ newBook(); }
+  if (e.key.toLowerCase() === 'e' && !anyDialogOpen()){ btnExport.click(); }
+  if (e.key.toLowerCase() === 'i' && !anyDialogOpen()){ fileImport.click(); }
+});
+function anyDialogOpen(){ return [...document.querySelectorAll('dialog')].some(d=>d.open); }
+
+/* ===================== INIT ===================== */
+render();
+</script>
+</body>
+</html>
